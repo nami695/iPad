@@ -90,10 +90,6 @@
                     <i data-lucide="calendar" class="w-3.5 h-3.5 mr-1.5 text-blue-600"></i>
                     <span id="header-date-text">載入中...</span>
                 </span>
-                <button type="button" onclick="openResetModal()" class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-200/70 transition-colors cursor-pointer">
-                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 mr-1"></i>
-                    <span>重置範例</span>
-                </button>
             </div>
         </div>
     </header>
@@ -482,21 +478,6 @@
         </div>
     </div>
 
-    <!-- 重置範例資料 Modal -->
-    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/30 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-gray-100 text-center">
-            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3">
-                <i data-lucide="rotate-ccw" class="w-6 h-6"></i>
-            </div>
-            <h3 class="text-base font-bold text-gray-900">重置為預設範例資料？</h3>
-            <p class="text-xs text-gray-500 mt-1.5 leading-relaxed">這將會覆蓋目前儲存於本機的預約紀錄，並還原預設範例。</p>
-            <div class="grid grid-cols-2 gap-2.5 mt-5">
-                <button type="button" onclick="closeResetModal()" class="py-2.5 px-4 rounded-xl text-xs font-semibold text-gray-700 bg-gray-100 hover:bg-gray-200 cursor-pointer">取消</button>
-                <button type="button" onclick="confirmResetData()" class="py-2.5 px-4 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 shadow-sm cursor-pointer">確認重置</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Toast 通知提示 -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none max-w-sm">
         <div class="bg-gray-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-xl flex items-center space-x-2.5 text-xs font-medium">
@@ -518,10 +499,10 @@
             };
         });
         const TOTAL_CARTS = IPAD_CARTS.length;
-        const STORAGE_KEY = 'school_ipad_cart_bookings_v2';
+        const STORAGE_KEY = 'school_ipad_cart_bookings_v3';
 
-        // 課節時間表：第 1 節至第 9 節可預約；小息與午膳不設借用
-        const SCHOOL_PERIODS = [
+        // 上午共同課節（星期一至星期五皆相同）
+        const MORNING_PERIODS = [
             { id: 'P1', name: '第 1 節', time: '08:05 - 08:40', type: 'class', bookable: true },
             { id: 'P2', name: '第 2 節', time: '08:40 - 09:15', type: 'class', bookable: true },
             { id: 'R1', name: '小息', time: '09:15 - 09:30', type: 'break', bookable: false },
@@ -529,12 +510,75 @@
             { id: 'P4', name: '第 4 節', time: '10:05 - 10:40', type: 'class', bookable: true },
             { id: 'R2', name: '小息', time: '10:40 - 10:55', type: 'break', bookable: false },
             { id: 'P5', name: '第 5 節', time: '10:55 - 11:30', type: 'class', bookable: true },
-            { id: 'P6', name: '第 6 節', time: '11:30 - 12:05', type: 'class', bookable: true },
+            { id: 'P6', name: '第 6 節', time: '11:30 - 12:05', type: 'class', bookable: true }
+        ];
+
+        // 星期一、二（及預設日）時間表
+        const MON_TUE_PERIODS = [
+            ...MORNING_PERIODS,
             { id: 'L1', name: '午膳', time: '12:05 - 13:05', type: 'break', bookable: false },
             { id: 'P7', name: '第 7 節', time: '13:05 - 13:40', type: 'class', bookable: true },
             { id: 'P8', name: '第 8 節', time: '13:40 - 14:15', type: 'class', bookable: true },
-            { id: 'P9', name: '第 9 節', time: '14:15 - 14:50', type: 'class', bookable: true }
+            { id: 'P9', name: '第 9 節', time: '14:15 - 14:50', type: 'class', bookable: true },
+            { id: 'TUT_12', name: '導修', time: '14:50 - 15:25', type: 'break', bookable: false }
         ];
+
+        // 星期三時間表
+        const WEDNESDAY_PERIODS = [
+            ...MORNING_PERIODS,
+            { id: 'L1', name: '午膳', time: '12:05 - 13:05', type: 'break', bookable: false },
+            { id: 'P7', name: '第 7 節', time: '13:05 - 14:05', type: 'class', bookable: true },
+            { id: 'P8', name: '第 8 節', time: '14:05 - 14:35', type: 'class', bookable: true },
+            { id: 'ECA', name: '課外活動', time: '14:35 - 15:25', type: 'class', bookable: true }
+        ];
+
+        // 星期四時間表
+        const THURSDAY_PERIODS = [
+            ...MORNING_PERIODS,
+            { id: 'L1', name: '午膳', time: '12:05 - 13:05', type: 'break', bookable: false },
+            { id: 'P7', name: '第 7 節', time: '13:05 - 14:05', type: 'class', bookable: true },
+            { id: 'P8', name: '第 8 節', time: '14:05 - 14:35', type: 'class', bookable: true },
+            { id: 'P9', name: '第 9 節', time: '14:35 - 15:05', type: 'class', bookable: true },
+            { id: 'TUT_4', name: '導修', time: '15:05 - 15:25', type: 'break', bookable: false }
+        ];
+
+        // 星期五時間表（午膳至 13:00）
+        const FRIDAY_PERIODS = [
+            ...MORNING_PERIODS,
+            { id: 'L1_FRI', name: '午膳', time: '12:05 - 13:00', type: 'break', bookable: false },
+            { id: 'P7', name: '第 7 節', time: '13:00 - 13:35', type: 'class', bookable: true },
+            { id: 'READ_CLASS', name: '閱讀 / 班級經營', time: '13:35 - 13:55', type: 'class', bookable: true },
+            { id: 'ASSEMBLY', name: '週會', time: '13:55 - 14:25', type: 'class', bookable: true },
+            { id: 'ALL_ROUND', name: '全方位活動', time: '14:25 - 15:25', type: 'class', bookable: true }
+        ];
+
+        const ALL_KNOWN_PERIODS = [
+            ...MON_TUE_PERIODS,
+            ...WEDNESDAY_PERIODS,
+            ...THURSDAY_PERIODS,
+            ...FRIDAY_PERIODS
+        ];
+
+        function getDayScheduleLabel(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const day = new Date(y, m - 1, d).getDay();
+            if (day === 1 || day === 2) return '星期一/二時間表';
+            if (day === 3) return '星期三時間表';
+            if (day === 4) return '星期四時間表';
+            if (day === 5) return '星期五時間表';
+            return '週末（預設平日課表）';
+        }
+
+        function getPeriodsForDate(dateStr) {
+            if (!dateStr) return MON_TUE_PERIODS;
+            const [y, m, d] = dateStr.split('-').map(Number);
+            const day = new Date(y, m - 1, d).getDay();
+            if (day === 3) return WEDNESDAY_PERIODS;
+            if (day === 4) return THURSDAY_PERIODS;
+            if (day === 5) return FRIDAY_PERIODS;
+            return MON_TUE_PERIODS;
+        }
 
         const SUBJECT_COLORS = {
             '中文': 'bg-rose-50 text-rose-700 border-rose-200',
@@ -586,80 +630,16 @@
             };
         }
 
-        function getPeriodById(periodId) {
-            return SCHOOL_PERIODS.find(p => p.id === periodId) || { id: periodId, name: periodId, time: '', bookable: false };
+        function getPeriodById(periodId, dateStr = currentViewDate) {
+            const periods = getPeriodsForDate(dateStr);
+            return periods.find(p => p.id === periodId)
+                || ALL_KNOWN_PERIODS.find(p => p.id === periodId)
+                || { id: periodId, name: periodId, time: '', bookable: false };
         }
 
-        // ================= 4. 預設範例資料與 localStorage 持久化 =================
+        // ================= 4. 預設資料與 localStorage 持久化 =================
         function getDefaultSampleBookings() {
-            const today = getTodayStr();
-            const [y, m, d] = today.split('-').map(Number);
-            const tomorrowObj = new Date(y, m - 1, d + 1);
-            const offsetMs = tomorrowObj.getTimezoneOffset() * 60000;
-            const tomorrow = new Date(tomorrowObj.getTime() - offsetMs).toISOString().split('T')[0];
-
-            return [
-                {
-                    id: 'BK-2001',
-                    teacherName: '陳志明老師',
-                    subject: '數學',
-                    className: '1D',
-                    date: today,
-                    periodId: 'P1',
-                    cartId: 'CART-01',
-                    notes: '認識數位教具與互動練習'
-                },
-                {
-                    id: 'BK-2002',
-                    teacherName: '林雅婷老師',
-                    subject: '英文',
-                    className: '2W',
-                    date: today,
-                    periodId: 'P3',
-                    cartId: 'CART-02',
-                    notes: '分組 phonics 聆聽與錄音練習'
-                },
-                {
-                    id: 'BK-2003',
-                    teacherName: '張偉傑老師',
-                    subject: '常識/科學',
-                    className: '3L',
-                    date: today,
-                    periodId: 'P3',
-                    cartId: 'CART-06',
-                    notes: '小組專題資料探究'
-                },
-                {
-                    id: 'BK-2004',
-                    teacherName: '黃美玲老師',
-                    subject: '視藝',
-                    className: '4H',
-                    date: today,
-                    periodId: 'P7',
-                    cartId: 'CART-10',
-                    notes: '平面設計與色彩創作'
-                },
-                {
-                    id: 'BK-2005',
-                    teacherName: '黃美玲老師',
-                    subject: '視藝',
-                    className: '4H',
-                    date: today,
-                    periodId: 'P8',
-                    cartId: 'CART-10',
-                    notes: '平面設計與色彩創作 (連堂)'
-                },
-                {
-                    id: 'BK-2006',
-                    teacherName: '李家豪老師',
-                    subject: '資訊科技',
-                    className: '6F',
-                    date: tomorrow,
-                    periodId: 'P2',
-                    cartId: 'CART-15',
-                    notes: '專題簡報製作'
-                }
-            ];
+            return [];
         }
 
         function loadBookings() {
@@ -709,7 +689,7 @@
             selectedFormPeriods.forEach(pid => {
                 const existing = getBookingForCart(dateStr, pid, cartId);
                 if (existing) {
-                    const pInfo = getPeriodById(pid);
+                    const pInfo = getPeriodById(pid, dateStr);
                     conflicts.push({
                         periodId: pid,
                         periodName: pInfo.name,
@@ -743,7 +723,7 @@
             const bookedPeriodSet = new Set(dayBookings.map(b => b.periodId));
 
             let minFreeCarts = TOTAL_CARTS;
-            SCHOOL_PERIODS.filter(p => p.bookable).forEach(period => {
+            getPeriodsForDate(currentViewDate).filter(p => p.bookable).forEach(period => {
                 const freeCount = getAvailableCartsForPeriod(currentViewDate, period.id).length;
                 if (freeCount < minFreeCarts) {
                     minFreeCarts = freeCount;
@@ -806,7 +786,7 @@
             const container = document.getElementById('periods-list');
             container.innerHTML = '';
 
-            SCHOOL_PERIODS.forEach(period => {
+            getPeriodsForDate(currentViewDate).forEach(period => {
                 // 小息與午膳：不設借用
                 if (!period.bookable) {
                     const breakRow = document.createElement('div');
@@ -927,7 +907,7 @@
             const formDate = document.getElementById('booking-date').value || currentViewDate;
             container.innerHTML = '';
 
-            SCHOOL_PERIODS.filter(p => p.bookable).forEach(period => {
+            getPeriodsForDate(formDate).filter(p => p.bookable).forEach(period => {
                 const freeCount = getAvailableCartsForPeriod(formDate, period.id).length;
                 const isSelected = selectedFormPeriods.has(period.id);
                 const isFull = freeCount === 0;
@@ -1048,7 +1028,7 @@
                 return;
             }
 
-            const periodNames = SCHOOL_PERIODS
+            const periodNames = getPeriodsForDate(formDate)
                 .filter(p => p.bookable && selectedFormPeriods.has(p.id))
                 .map(p => p.name)
                 .join('、') || '尚未選取';
@@ -1074,7 +1054,7 @@
 
             const filtered = bookings.filter(b => {
                 const cartInfo = getCartById(b.cartId);
-                const periodInfo = getPeriodById(b.periodId);
+                const periodInfo = getPeriodById(b.periodId, b.date);
                 const matchDate = dateMode === 'all' ? true : b.date === currentViewDate;
                 const matchKeyword = !keyword ||
                     b.teacherName.toLowerCase().includes(keyword) ||
@@ -1086,7 +1066,12 @@
                 return matchDate && matchKeyword;
             });
 
-            const periodOrder = SCHOOL_PERIODS.reduce((acc, p, idx) => { acc[p.id] = idx; return acc; }, {});
+            const periodOrder = {
+                P1: 0, P2: 1, R1: 2, P3: 3, P4: 4, R2: 5, P5: 6, P6: 7,
+                L1: 8, L1_FRI: 8,
+                P7: 9, READ_CLASS: 10, P8: 11, ASSEMBLY: 12, P9: 13,
+                ECA: 14, ALL_ROUND: 15, TUT_12: 16, TUT_4: 17
+            };
             filtered.sort((a, b) => {
                 if (a.date !== b.date) return a.date.localeCompare(b.date);
                 const pDiff = (periodOrder[a.periodId] ?? 99) - (periodOrder[b.periodId] ?? 99);
@@ -1104,7 +1089,7 @@
             emptyState.classList.add('hidden');
 
             filtered.forEach(b => {
-                const periodInfo = getPeriodById(b.periodId);
+                const periodInfo = getPeriodById(b.periodId, b.date);
                 const cartInfo = getCartById(b.cartId);
                 const subjClass = SUBJECT_COLORS[b.subject] || SUBJECT_COLORS['其他'];
 
@@ -1171,19 +1156,30 @@
         }
 
         // ================= 7. 互動與精準選取處理 =================
+        function sanitizeSelectedPeriodsForDate(dateStr) {
+            const validIds = new Set(getPeriodsForDate(dateStr).filter(p => p.bookable).map(p => p.id));
+            selectedFormPeriods.forEach(pid => {
+                if (!validIds.has(pid)) {
+                    selectedFormPeriods.delete(pid);
+                }
+            });
+        }
+
         function handleViewDateChange(newDateStr) {
             if (!newDateStr) return;
             currentViewDate = newDateStr;
             document.getElementById('view-date-picker').value = newDateStr;
             document.getElementById('booking-date').value = newDateStr;
+            sanitizeSelectedPeriodsForDate(newDateStr);
             renderAll();
-            showToast(`已切換至 ${formatDateChinese(newDateStr)}`);
+            showToast(`已切換至 ${formatDateChinese(newDateStr)}（${getDayScheduleLabel(newDateStr)}）`);
         }
 
         function syncFormDateWithView(newDateStr) {
             if (!newDateStr) return;
             currentViewDate = newDateStr;
             document.getElementById('view-date-picker').value = newDateStr;
+            sanitizeSelectedPeriodsForDate(newDateStr);
             renderAll();
         }
 
@@ -1201,7 +1197,7 @@
 
         // 從左側課節卡片點選切換該課節
         function togglePeriodFromBoard(periodId) {
-            const periodInfo = getPeriodById(periodId);
+            const periodInfo = getPeriodById(periodId, currentViewDate);
             if (!periodInfo.bookable) return;
 
             document.getElementById('booking-date').value = currentViewDate;
@@ -1217,7 +1213,7 @@
 
         // 從左側課節看板直接精準指定「特定課節 ＋ 特定推車編號」
         function directPickPeriodAndCart(periodId, cartId) {
-            const periodInfo = getPeriodById(periodId);
+            const periodInfo = getPeriodById(periodId, currentViewDate);
             const cartInfo = getCartById(cartId);
             document.getElementById('booking-date').value = currentViewDate;
 
@@ -1235,7 +1231,8 @@
         }
 
         function toggleFormPeriod(periodId) {
-            const periodInfo = getPeriodById(periodId);
+            const formDate = document.getElementById('booking-date').value || currentViewDate;
+            const periodInfo = getPeriodById(periodId, formDate);
             if (!periodInfo.bookable) return;
 
             if (selectedFormPeriods.has(periodId)) {
@@ -1355,7 +1352,7 @@
                 selectedFormCarts.forEach(cid => {
                     const existing = getBookingForCart(dateStr, pid, cid);
                     if (existing) {
-                        const pInfo = getPeriodById(pid);
+                        const pInfo = getPeriodById(pid, dateStr);
                         const cInfo = getCartById(cid);
                         conflictDetails.push(`${pInfo.name} · ${cInfo.code} 已被 ${existing.teacherName} (${existing.className}) 借用`);
                     }
@@ -1368,7 +1365,7 @@
                 return;
             }
 
-            const orderedPeriods = SCHOOL_PERIODS
+            const orderedPeriods = getPeriodsForDate(dateStr)
                 .filter(p => p.bookable && selectedFormPeriods.has(p.id))
                 .map(p => p.id);
             const orderedCarts = IPAD_CARTS
@@ -1422,7 +1419,7 @@
 
             editingBookingId = bookingId;
             selectedEditCartId = target.cartId;
-            const periodInfo = getPeriodById(target.periodId);
+            const periodInfo = getPeriodById(target.periodId, target.date);
             const currentCart = getCartById(target.cartId);
 
             document.getElementById('edit-modal-info').innerHTML = `
@@ -1530,7 +1527,7 @@
             if (!target) return;
 
             cancelingBookingId = bookingId;
-            const periodInfo = getPeriodById(target.periodId);
+            const periodInfo = getPeriodById(target.periodId, target.date);
             const cartInfo = getCartById(target.cartId);
 
             document.getElementById('cancel-modal-desc').textContent =
@@ -1555,28 +1552,6 @@
             closeCancelModal();
             renderAll();
             showToast('已取消該筆預約並釋出推車編號');
-        }
-
-        function openResetModal() {
-            const modal = document.getElementById('reset-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeResetModal() {
-            const modal = document.getElementById('reset-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function confirmResetData() {
-            bookings = getDefaultSampleBookings();
-            saveBookings();
-            selectedFormPeriods.clear();
-            selectedFormCarts.clear();
-            closeResetModal();
-            goToToday();
-            showToast('已重置為預設範例預約資料');
         }
 
         // ================= 9. Toast 提示控制 =================
@@ -1610,9 +1585,4 @@
             document.getElementById('view-date-picker').value = today;
             document.getElementById('booking-date').value = today;
 
-            loadBookings();
-            renderAll();
-        });
-    </script>
-</body>
-</html>
+            loadB
